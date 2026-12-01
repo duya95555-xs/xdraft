@@ -87,7 +87,9 @@ export class TextAdorner extends React.PureComponent<TextAdornerProps> implement
 
     private handleMouseDown = (e: MouseEvent) => {
         if (e.target !== this.textareaElement) {
-            this.hide();
+            // 点到输入框外 = 提交(与主流编辑器一致)。
+            // 以前是直接丢弃 —— Enter 改成换行后,若点外面也丢,用户就没法保存多行文本了。
+            this.updateText();
         }
     };
 
@@ -199,16 +201,28 @@ export class TextAdorner extends React.PureComponent<TextAdornerProps> implement
     };
 
     private doHide = () => {
-        this.hide();
+        // 失焦 = 提交(与点击外部同口径);放弃修改走 Esc。
+        this.updateText();
     };
 
     private doSubmit = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if ((Keys.isEnter(event) && !event.shiftKey) || Keys.isEscape(event)) {
-            if (Keys.isEnter(event)) {
-                this.updateText();
+        if (Keys.isEscape(event)) {
+            // Esc = 放弃修改直接收起。
+            this.hide();
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+
+        if (Keys.isEnter(event)) {
+            // 连线标签是单行语义:Enter 直接提交。
+            // 形状文本(需求 1.0.4-9):裸 Enter / Shift+Enter 都换行,
+            // Ctrl(⌘)+Enter 才提交 —— 用户要"能输入回车换行的编辑框"。
+            if (!this.labelMode && !event.ctrlKey && !event.metaKey) {
+                return;
             }
 
-            this.hide();
+            this.updateText();
             event.preventDefault();
             event.stopPropagation();
         }
