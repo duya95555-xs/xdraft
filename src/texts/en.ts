@@ -245,6 +245,8 @@ export const en = {
         cropSizeInfo: (w: number, h: number) => `Width: ${w}, Height: ${h}`,
         zoomIn: 'Zoom In',
         zoomOut: 'Zoom Out',
+        zoomLevel: 'Zoom level (type a number and press Enter)',
+        zoomReset: 'Back to center (fit content)',
         webGL: 'Web GL',
         webGLHints1: 'Use WebGL as alternative renderer.',
         webGLHints2: 'Require manual refresh (F5)',

@@ -52,6 +52,9 @@ export interface Control {
 
     // Zooms out by a fixed factor, anchored at the viewport center.
     zoomOut(): void;
+
+    // Sets an absolute zoom level (e.g. 0.85 = 85%), anchored at the viewport center.
+    setZoom(zoom: number): void;
 }
 
 const CanvasComponent = React.memo((props: CanvasProps) => {
@@ -147,6 +150,20 @@ const CanvasComponent = React.memo((props: CanvasProps) => {
             const selection = selectionRef.current;
 
             if (!zoomBehavior || !selection) {
+                return;
+            }
+
+            // Ctrl(⌘)+滚轮 = 以鼠标位置为锚点缩放(设计工具通用口径;
+            // 触控板捏合手势在浏览器里也是 ctrlKey+wheel,天然获得平滑缩放)。
+            if (event.ctrlKey || event.metaKey) {
+                const rect = element.getBoundingClientRect();
+                const px = event.clientX - rect.left;
+                const py = event.clientY - rect.top;
+
+                // deltaY 指数映射:滚动量与缩放倍率平滑相关,正反方向对称。
+                const factor = Math.pow(1.0015, -event.deltaY);
+
+                selection.call(zoomBehavior.scaleBy, factor, [px, py]);
                 return;
             }
 
@@ -247,6 +264,15 @@ const CanvasComponent = React.memo((props: CanvasProps) => {
             },
             zoomOut: () => {
                 zoomBy(1 / 1.25);
+            },
+            setZoom: (zoom: number) => {
+                const t = transformRef.current;
+
+                if (!isFinite(zoom) || zoom <= 0 || t.k === 0) {
+                    return;
+                }
+
+                zoomBy(zoom / t.k);
             },
         };
     }, [padding, contentWidth, contentHeight]);

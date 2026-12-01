@@ -19,6 +19,7 @@ import { nearestAnchor, nearestAnchorSide, sideAnchorPoint, Side } from '@app/wi
 import { toRectLike } from '@app/wireframes/shapes/neutral/_connector';
 import { ItemsRef, DiagramRef } from './../model/actions/utils';
 import { useContextMenu } from './context-menu';
+import { ZoomBar } from './menu/ZoomBar';
 import './EditorView.scss';
 
 export const EditorView = ({ panMode, connectMode, onPanModeChange, onConnectModeChange: _onConnectModeChange, onControl }: { panMode?: boolean; connectMode?: boolean; onPanModeChange?: (pan: boolean) => void; onConnectModeChange?: (connect: boolean) => void; onControl?: (control: Control) => void }) => {
@@ -40,13 +41,13 @@ export const EditorView = ({ panMode, connectMode, onPanModeChange, onConnectMod
             onRender={(viewBox, control) => {
                 onControl?.(control);
 
-                return <EditorViewInner viewBox={viewBox} panMode={panMode} connectMode={connectMode} onPanModeChange={onPanModeChange} />;
+                return <EditorViewInner control={control} viewBox={viewBox} panMode={panMode} connectMode={connectMode} onPanModeChange={onPanModeChange} />;
             }}
         />
     );
 };
 
-export const EditorViewInner = ({ panMode, connectMode, onPanModeChange, viewBox }: { viewBox: ViewBox; panMode?: boolean; connectMode?: boolean; onPanModeChange?: (pan: boolean) => void }) => {
+export const EditorViewInner = ({ panMode, connectMode, onPanModeChange, viewBox, control }: { viewBox: ViewBox; control: Control; panMode?: boolean; connectMode?: boolean; onPanModeChange?: (pan: boolean) => void }) => {
     const dispatch = useAppDispatch();
     const [cropItemId, setCropItemId] = React.useState<string | null>(null);
     const [splitItemId, setSplitItemId] = React.useState<string | null>(null);
@@ -772,6 +773,7 @@ export const EditorViewInner = ({ panMode, connectMode, onPanModeChange, viewBox
                         viewSize={editor.size}
                     />
                 </div>
+                <ZoomBar control={control} zoom={viewBox.zoom} />
                 {connectMode && pendingSourceScreen && pointerScreen && (
                     <svg className='connect-guide-overlay' style={{ position: 'fixed', left: 0, top: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 1000 }}>
                         <line

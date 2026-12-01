@@ -246,6 +246,8 @@ export const zh: Texts = {
         cropSizeInfo: (w: number, h: number) => `宽 ${w}，高 ${h}`,
         zoomIn: '放大',
         zoomOut: '缩小',
+        zoomLevel: '缩放比例（输入数字后回车）',
+        zoomReset: '回中心（内容适配画布）',
         webGL: 'WebGL 渲染',
         webGLHints1: '使用 WebGL 作为备用渲染引擎。',
         webGLHints2: '需手动刷新 (F5) 生效',

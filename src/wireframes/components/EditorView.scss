@@ -8,6 +8,7 @@
         border-radius: 0;
         height: 100%;
         overflow: hidden;
+        position: relative;
     }
 
     &-diagram {
@@ -17,6 +18,38 @@
     &-content {
         & > div {
             height: 100%;
+        }
+    }
+}
+
+// 画布右下角的悬浮缩放条(ZoomBar)。
+.zoom-bar {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #d9d9d9;
+    border-radius: 6px;
+    bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    display: flex;
+    gap: 2px;
+    padding: 2px 4px;
+    position: absolute;
+    right: 12px;
+    z-index: 10;
+
+    &-value {
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+        cursor: text;
+        font-size: 12px;
+        outline: none;
+        padding: 0 2px;
+        text-align: center;
+        width: 46px;
+
+        &:focus {
+            background: #f0f0f0;
         }
     }
 }
