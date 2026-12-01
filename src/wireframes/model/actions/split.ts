@@ -57,12 +57,22 @@ export function buildSplit(builder: ActionReducerMapBuilder<EditorState>) {
                     return diagram;
                 }
 
+                // 旋转过的图片按 AABB 下刀会得到错位的 tile(UI 入口 canSplit 已挡,
+                // 这里在 reducer 再兜一层,防止其他调用路径绕过)。
+                if (item.transform.rotation.degree % 360 !== 0) {
+                    return diagram;
+                }
+
                 const itemRect = item.bounds(diagram).aabb;
                 const tiles = computeSplitTiles(itemRect, point);
 
                 if (tiles.length <= 1) {
                     return diagram;
                 }
+
+                // 记住原图在根列表里的层级位置:removeItems + addItems 会把 tiles
+                // 追加到最顶层,盖住原本压在图片上面的组件("分割后顺序乱了")。
+                const originalIndex = diagram.rootIds.indexOf(item.id);
 
                 // Each tile shows the same image, but only its sub-rect of the original image.
                 const crop = parseCrop(item.appearance.get(IMAGE_CROP)) ?? FULL_CROP;
@@ -87,10 +97,16 @@ export function buildSplit(builder: ActionReducerMapBuilder<EditorState>) {
 
                 const oldSet = DiagramItemSet.createFromDiagram([item], diagram);
 
-                return diagram
+                diagram = diagram
                     .removeItems(oldSet)
-                    .addItems(new DiagramItemSet(nested, selection))
-                    .selectItems(newItems.map(x => x.id));
+                    .addItems(new DiagramItemSet(nested, selection));
+
+                // 把 tiles 挪回原图所在的层级位置(整体占据原槽位,相对顺序不变)。
+                if (originalIndex >= 0) {
+                    diagram = diagram.moveItems(newItems.map(x => x.id), originalIndex);
+                }
+
+                return diagram.selectItems(newItems.map(x => x.id));
             });
         });
 }
