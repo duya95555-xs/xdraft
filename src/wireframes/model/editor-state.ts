@@ -209,7 +209,16 @@ export class EditorState extends Record<Props> {
             return this;
         }
 
-        return this.set('selectedDiagramId', diagramId);
+        let result = this.set('selectedDiagramId', diagramId);
+
+        // 离开页面时清掉它的选区:每个 diagram 各自持有 selectedIds,不清的话
+        // 切到别的页再切回来,上次的选择框原样还在 —— 用户没点过任何东西却看到
+        // 一个"陌生"选框(还可能一个 Delete 误删一批),即"选择框是上个页面的"。
+        if (this.selectedDiagramId && diagramId !== this.selectedDiagramId) {
+            result = result.updateDiagram(this.selectedDiagramId, diagram => diagram.selectItems([]));
+        }
+
+        return result;
     }
 
     public removeDiagram(diagramId: string) {
