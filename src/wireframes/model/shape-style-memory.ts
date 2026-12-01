@@ -11,6 +11,27 @@
 
 const STORAGE_KEY = 'xdraft.shapeStyleMemory';
 
+// 内容键黑名单:这些 appearance 键是"内容/状态"而不是"风格格式",不参与样式记忆。
+//   TEXT   —— 用户输入的文本内容(格式类 FONT_SIZE/TEXT_ALIGNMENT 等仍然记忆);
+//   URL    —— Image 形状的图片来源;
+//   LINK   —— 跳转链接;
+//   VALUE  —— 进度条/滑块的当前值;
+//   STATE  —— 复选框/单选/开关的选中状态。
+// 读、写两侧都过滤:旧版本已经记进 localStorage 的内容键,读出时同样丢弃。
+const CONTENT_KEYS = new Set(['TEXT', 'URL', 'LINK', 'VALUE', 'STATE']);
+
+function stripContentKeys(style: Record<string, any>): Record<string, any> {
+    const result: Record<string, any> = {};
+
+    for (const [key, value] of Object.entries(style)) {
+        if (!CONTENT_KEYS.has(key)) {
+            result[key] = value;
+        }
+    }
+
+    return result;
+}
+
 type StyleMemory = Record<string, Record<string, any>>;
 
 function loadMemory(): StyleMemory {
@@ -34,12 +55,23 @@ function saveMemory(memory: StyleMemory) {
 export function getRememberedStyle(renderer: string): Record<string, any> | undefined {
     const remembered = loadMemory()[renderer];
 
-    return remembered && Object.keys(remembered).length > 0 ? { ...remembered } : undefined;
+    if (!remembered) {
+        return undefined;
+    }
+
+    // 读出时过滤内容键:旧版本可能已把 TEXT 等内容记进了存储。
+    const style = stripContentKeys(remembered);
+
+    return Object.keys(style).length > 0 ? style : undefined;
 }
 
 // 记录一次外观改动:同类型形状今后默认使用这套值。
 // 只在值确实变化时才写存储,避免拖动时的高频调用狂写 localStorage。
 export function rememberStyle(renderer: string, key: string, value: any) {
+    if (CONTENT_KEYS.has(key)) {
+        return;
+    }
+
     const memory = loadMemory();
     const style = memory[renderer] || {};
 
