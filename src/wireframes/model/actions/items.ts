@@ -13,7 +13,7 @@ import { Appearance } from '@app/wireframes/interface';
 import { Connector, CONNECTOR_RENDERER, connectorSlot, connectorWaypoints, nearestAnchorSide, nextSlotFor, slotForIndex, toRectLike } from '@app/wireframes/shapes/neutral/_connector';
 import { Side } from '@app/wireframes/shapes/neutral/_connector-routing';
 import { Connect } from '@app/wireframes/shapes/neutral/connect';
-import { Diagram, DiagramItem, DiagramItemSet, EditorState, PluginRegistry, Serializer, Transform } from './../internal';
+import { ASPECT_RATIO, Diagram, DiagramItem, DiagramItemSet, EditorState, parseAspectRatio, PluginRegistry, Serializer, Transform } from './../internal';
 import { DefaultConfigurableFactory } from './../factories';
 import { getRememberedStyle } from './../shape-style-memory';
 import { createDiagramAction, createItemsAction, DiagramRef, ItemsRef } from './utils';
@@ -170,6 +170,13 @@ export function buildItems(builder: ActionReducerMapBuilder<EditorState>) {
                     const boundsNew = boundsOld.moveBy(new Vec2(offsetX, offsetY));
 
                     let result = item.transformByBounds(boundsOld, boundsNew);
+
+                    // 粘贴/插入出来的是独立新实例,不继承"锁定纵横比"——
+                    // 否则源组件锁过比例,粘贴件会带着锁(属性面板高亮 + 缩放被比例约束)。
+                    // Group 没有 appearance,可选链直接落到 undefined。
+                    if (parseAspectRatio(result.appearance?.get(ASPECT_RATIO))) {
+                        result = result.setAppearance(ASPECT_RATIO, '');
+                    }
 
                     // 途经点是绝对坐标,不跟随 transform 偏移,这里手动平移。
                     const waypoints = connectorWaypoints(result);
