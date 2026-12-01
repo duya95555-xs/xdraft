@@ -36,7 +36,7 @@
 
 ## 环境注意事项
 
-- `node_modules` 在本机是指向 1.0.2 的 junction 链接（`.gitignore` 已排除，勿入库、勿删除）
+- `node_modules` 在仓库目录内（真实目录，`.gitignore` 已排除，勿入库）。原「指向 1.0.2 的 junction 链接」已随 1.0.2 目录清理失效，2026-12-01 从回收站移回项目内，依赖与 package.json 完全一致
 - `templates/` 为模板库数据目录（体积大，已 gitignore）；放到 `xdraft-1.0.4/templates/` 后 `tools/local-server.mjs` 自动识别，没有不影响其他功能
 - 全局 `gh-proxy.com` 的 git 代理规则已删除（会剥掉认证头导致推送失败）；github.com 直连正常，凭据在 `~/.git-credentials`
 - 本仓库的写权限 token 是 fine-grained PAT，仅授权 `xdraft-test`；对 `duya95555-xs/xdraft`（旧仓库）只读
