@@ -13,7 +13,7 @@ import { Canvas, Control, loadImagesToClipboardItems, Rect2, Shortcut, useClipbo
 import { useAppDispatch } from '@app/store';
 import { texts } from '@app/texts';
 import { ShapeSource } from '@app/wireframes/interface';
-import { addConnector, addShape, buildConfigFormFromJson, captureSelectionAsMyShape, changeItemsAppearance, cropImage, Diagram, DiagramItem, DiagramItemSet, getDiagram, getDiagramId, getEditor, getSelection, listMyShapes, masterOffsetToCenter, parseCrop, pasteItems, PluginRegistry, reconnectConnector, resetCrop, selectItems, setConnectorWaypoints, splitImage, Transform, transformItems, useStore } from '@app/wireframes/model';
+import { addConnector, addShape, buildConfigFormFromJson, captureSelectionAsMyShape, changeItemsAppearance, cropImage, Diagram, DiagramItem, DiagramItemSet, getDiagram, getDiagramId, getEditor, getSelection, listMyShapes, masterBounds, parseCrop, pasteItems, PluginRegistry, reconnectConnector, resetCrop, selectItems, setConnectorWaypoints, splitImage, Transform, transformItems, useStore } from '@app/wireframes/model';
 import { Editor, EditorHandle } from '@app/wireframes/renderer/Editor';
 import { nearestAnchor, nearestAnchorSide, sideAnchorPoint, Side } from '@app/wireframes/shapes/neutral/_connector-routing';
 import { toRectLike } from '@app/wireframes/shapes/neutral/_connector';
@@ -619,12 +619,15 @@ export const EditorViewInner = ({ panMode, connectMode, onPanModeChange, viewBox
                     dispatch(addShape(selectedDiagramId, item['name'], { position: { x, y } }));
                     break;
                 case 'DND_MY_SHAPE': {
-                    // 「我的形状」插入:整体序列化数据走 pasteItems(id 重生成、连线重映射),
-                    // 母版中心对齐鼠标落点。
+                    // 「我的形状」插入:整体序列化数据走 pasteItems(id 重生成、连线重映射)。
+                    // 落点口径:母版外接框的【左上角】对齐鼠标 —— 与从组件库拖入形状一致
+                    // (addShape 也是 position=左上角);按中心对齐会让大母版"跑偏"。
                     const master = listMyShapes().find(m => m.id === item['id']);
 
                     if (master) {
-                        dispatch(pasteItems(selectedDiagramId, JSON.stringify(master.data), masterOffsetToCenter(master.data, x, y)));
+                        const bounds = masterBounds(master.data);
+
+                        dispatch(pasteItems(selectedDiagramId, JSON.stringify(master.data), { x: x - bounds.minX, y: y - bounds.minY }));
                     }
                     break;
                 }
