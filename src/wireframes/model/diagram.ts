@@ -364,7 +364,42 @@ export class Diagram extends Record<Props> {
 
     public group(groupId: string, ids: ReadonlyArray<string>) {
         return this.arrange(ids, update => {
-            update.itemIds = update.itemIds.add(groupId).remove(...ids);
+            // 新组必须落在"被组合项中最靠上者"的位置,而不是列表末尾(最顶层)——
+            // 旧实现 add(groupId) 追加到末尾,位于中层的组件成组后会被抬到最上层,
+            // 盖住原本压在它上面的组件("成组后组件看不到")。
+            const idSet = new Set(ids);
+            const values = update.itemIds.values;
+
+            let maxIndex = -1;
+
+            for (const id of ids) {
+                const i = values.indexOf(id);
+
+                if (i > maxIndex) {
+                    maxIndex = i;
+                }
+            }
+
+            if (maxIndex < 0) {
+                // 防御:成员不在这一层(理论上 arrange 的 SameParent 已保证不会发生)。
+                update.itemIds = update.itemIds.add(groupId).remove(...ids);
+            } else {
+                // 插入点 = 原最高位之前、且不参与组合的项数(它们在组下面保持不动)。
+                let insertIndex = 0;
+
+                for (let i = 0; i < maxIndex; i++) {
+                    if (!idSet.has(values[i])) {
+                        insertIndex++;
+                    }
+                }
+
+                const remaining = values.filter(x => !idSet.has(x));
+
+                remaining.splice(insertIndex, 0, groupId);
+
+                update.itemIds = ImmutableList.of(remaining);
+            }
+
             update.items = update.items.set(groupId, DiagramItem.createGroup({ id: groupId, childIds: ids }));
         }, 'SameParent');
     }
